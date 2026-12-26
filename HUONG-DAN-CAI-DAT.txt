@@ -1,0 +1,25 @@
+HUONG DAN CAI DAT VIDEO DETECTOR (KHONG CAN BIET PYTHON)
+=========================================================
+
+BUOC 1 - Cai trinh ho tro tai video
+- Chay file VideoDetectorSetup-v2.9.0.exe va bam Next -> Install -> Finish.
+- Khong can quyen Admin, khong can cai Python hay mo cua so lenh.
+
+BUOC 2 - Them tien ich vao Chrome / Edge / Brave
+- Mo trinh duyet va truy cap:
+    chrome://extensions   (hoac edge://extensions / brave://extensions)
+- Bat cong tac "Developer mode" (Che do cho nha phat trien) o goc tren ben phai.
+- Bam nut "Load unpacked" (Tai tien ich da giai nen).
+- Chon thu muc extension sau (co the copy dan vao thanh dia chi):
+    %LOCALAPPDATA%\VideoDetector\extension
+
+BUOC 3 - Khoi dong lai trinh duyet & su dung
+- Dong han trinh duyet roi mo lai.
+- Mo trang web co video, bam phat vai giay.
+- Bam bieu tuong Video Detector (hoac phim tat Alt+Shift+V de mo Side Panel).
+- Bam "Tai xuong". File luu vao thu muc Downloads.
+
+Luu y:
+- Co the vao muc Cai dat (hinh banh rang) trong extension de mo file nhat ky loi
+  hoac bam "Cap nhat yt-dlp" khi can.
+- Khi muon go bo: vao Windows Settings -> Apps -> Video Detector -> Uninstall.

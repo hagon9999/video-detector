@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Detector</title>
+<meta name="color-scheme" content="light dark">
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --panel: #ffffff;
+    --panel2: #f8fafc;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --hover: #eef2f6;
+    --blue: #0284c7;
+    --blue2: #0369a1;
+    --blue-soft: #e0f2fe;
+    --blue-fg: #0369a1;
+    --green: #16a34a;
+    --green-soft: #dcfce7;
+    --green-fg: #15803d;
+    --red: #dc2626;
+    --red-soft: #fee2e2;
+    --amber: #b45309;
+    --amber-soft: #fef3c7;
+    --amber-line: #fcd34d;
+    --violet-soft: #ede9fe;
+    --violet-fg: #6d28d9;
+    --orange-soft: #ffedd5;
+    --orange-fg: #c2410c;
+    --slate-soft: #e2e8f0;
+    --slate-fg: #334155;
+    --shadow: 0 1px 2px rgba(15,23,42,.05), 0 4px 12px rgba(15,23,42,.04);
+    --shadow-hover: 0 4px 16px rgba(15,23,42,.09);
+    --paypal: #0070ba;
+    --paypal2: #005ea6;
+    --momo: #a50064;
+    --momo2: #870052;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --panel: #181b21;
+      --panel2: #1f232b;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --line: #2a303c;
+      --hover: #252a34;
+      --blue: #38bdf8;
+      --blue2: #0ea5e9;
+      --blue-soft: rgba(56,189,248,.16);
+      --blue-fg: #7dd3fc;
+      --green: #4ade80;
+      --green-soft: rgba(74,222,128,.14);
+      --green-fg: #86efac;
+      --red: #f87171;
+      --red-soft: rgba(248,113,113,.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251,191,36,.12);
+      --amber-line: rgba(251,191,36,.35);
+      --violet-soft: rgba(167,139,250,.16);
+      --violet-fg: #c4b5fd;
+      --orange-soft: rgba(251,146,60,.16);
+      --orange-fg: #fdba74;
+      --slate-soft: rgba(148,163,184,.16);
+      --slate-fg: #cbd5e1;
+      --shadow: 0 1px 2px rgba(0,0,0,.25), 0 4px 12px rgba(0,0,0,.18);
+      --shadow-hover: 0 6px 20px rgba(0,0,0,.35);
+      --paypal: #2692db;
+      --paypal2: #1c7ec0;
+      --momo: #d82d8b;
+      --momo2: #b82174;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    width: 520px; margin: 0; background: var(--bg); color: var(--fg);
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+    display: flex; flex-direction: column; min-height: 220px;
+    -webkit-font-smoothing: antialiased;
+  }
+  body.full { width: 100%; max-width: 1040px; margin: 0 auto; min-height: 100vh; font-size: 14px; }
+  body.side { width: 100%; min-height: 100vh; }
+  .ic { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  [hidden] { display: none !important; }
+
+  /* Thanh tiêu đề */
+  header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 11px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .logo {
+    width: 26px; height: 26px; border-radius: 8px; flex: none;
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(14,165,233,.32);
+  }
+  .logo .ic { width: 15px; height: 15px; stroke-width: 2.2; }
+  header b { font-size: 14.5px; font-weight: 700; letter-spacing: -.01em; }
+  body.full header b { font-size: 18px; }
+  #extver {
+    font-size: 10.5px; font-weight: 600; color: var(--muted);
+    background: var(--panel2); border: 1px solid var(--line);
+    padding: 1px 6px; border-radius: 999px;
+  }
+  #count {
+    background: var(--blue); color: #fff; border-radius: 999px;
+    padding: 1px 8px; font-size: 11px; font-weight: 700;
+  }
+  .grow { flex: 1; }
+
+  .view { padding: 10px 12px 12px; overflow: auto; max-height: 470px; }
+  body.full .view, body.side .view { max-height: none; flex: 1; padding: 12px 14px 16px; }
+  .view::-webkit-scrollbar { width: 6px; }
+  .view::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+
+  /* Thông báo trình hỗ trợ */
+  .notice {
+    margin: 0 0 10px; padding: 11px 13px; border-radius: 11px; font-size: 12px; line-height: 1.5;
+    background: var(--amber-soft); color: var(--amber); word-break: break-word;
+    border: 1px solid var(--amber-line);
+  }
+  .notice-title { font-weight: 700; font-size: 12.5px; margin-bottom: 4px; color: var(--fg); }
+  .notice-steps { margin: 5px 0 8px; padding-left: 18px; color: var(--fg); }
+  .notice-steps li { margin-bottom: 2px; }
+  .notice-acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .notice code, .box code {
+    user-select: all; background: rgba(15,23,42,.08); padding: 1px 5px;
+    border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .notice code, .box code { background: rgba(255,255,255,.1); }
+  }
+  .link {
+    background: none; border: 0; color: var(--blue); cursor: pointer;
+    font-size: 12px; font-weight: 600; padding: 2px 4px; border-radius: 4px;
+  }
+  .link:hover { text-decoration: underline; }
+
+  /* Thanh tìm kiếm & lọc */
+  .toolbar { display: flex; gap: 8px; margin: 0 0 10px; align-items: center; flex-wrap: wrap; }
+  input[type=search], #addurl, .rename {
+    background: var(--panel); color: var(--fg); border: 1px solid var(--line);
+    border-radius: 9px; padding: 7px 11px; font-size: 12.5px; min-width: 0; font-family: inherit;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input[type=search]:focus, #addurl:focus, .rename:focus, select:focus {
+    outline: none; border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-soft);
+  }
+  #q { flex: 1 1 170px; }
+  .chips { display: flex; gap: 4px; flex-wrap: wrap; }
+  .chip {
+    cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+    border-radius: 999px; padding: 4px 11px; font-size: 11.5px; font-weight: 600;
+    transition: all .15s;
+  }
+  .chip:hover { color: var(--fg); border-color: var(--muted); }
+  .chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  #addbar { display: flex; gap: 8px; margin: 0 0 12px; }
+  #addbar input { flex: 1; }
+
+  /* Thẻ video */
+  .card {
+    display: flex; gap: 12px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 13px;
+    padding: 11px; margin-bottom: 10px;
+    box-shadow: var(--shadow);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .card:hover { border-color: color-mix(in srgb, var(--blue) 45%, var(--line)); box-shadow: var(--shadow-hover); }
+  .thumb {
+    position: relative; flex: none; width: 144px; height: 86px; border-radius: 9px; overflow: hidden;
+    background: linear-gradient(135deg, #1e293b, #0f172a); color: #64748b;
+    display: flex; align-items: center; justify-content: center;
+  }
+  body.full .thumb { width: 184px; height: 106px; }
+  .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .thumb .ic { width: 32px; height: 32px; stroke-width: 1.5; opacity: .75; }
+  .dur {
+    position: absolute; right: 6px; bottom: 6px;
+    background: rgba(15,23,42,.8); color: #fff;
+    border-radius: 5px; padding: 1px 6px; font-size: 10.5px; font-weight: 700;
+    backdrop-filter: blur(4px);
+  }
+  .dur.live { background: var(--red); text-transform: uppercase; letter-spacing: .04em; }
+  .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .top { display: flex; gap: 6px; align-items: flex-start; }
+  .title {
+    flex: 1; min-width: 0; font-weight: 600; font-size: 13px; line-height: 1.38;
+    word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .tag {
+    display: inline-block; vertical-align: 1px; margin-right: 6px;
+    padding: 1px 6px; border-radius: 5px;
+    background: var(--blue-soft); color: var(--blue-fg);
+    font-size: 10px; font-weight: 700; letter-spacing: .04em;
+  }
+  .tag.tag-hls { background: var(--blue-soft); color: var(--blue-fg); }
+  .tag.tag-dash { background: var(--violet-soft); color: var(--violet-fg); }
+  .tag.tag-torrent { background: var(--green-soft); color: var(--green-fg); }
+  .tag.tag-http { background: var(--orange-soft); color: var(--orange-fg); }
+  .tag.tag-page { background: var(--slate-soft); color: var(--slate-fg); }
+  .sub { color: var(--muted); font-size: 11px; }
+  .x {
+    flex: none; border: 0; background: none; color: var(--muted);
+    cursor: pointer; padding: 3px; border-radius: 6px; transition: background .15s, color .15s;
+  }
+  .x:hover { background: var(--hover); color: var(--fg); }
+  .rename { flex: 1; padding: 4px 8px; font-weight: 600; }
+
+  .acts { display: flex; gap: 6px; align-items: center; margin-top: auto; }
+  .sq {
+    flex: none; width: 34px; height: 32px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--fg); border-radius: 8px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .sq:hover { background: var(--hover); }
+  .fmt {
+    flex: 1; min-width: 0; height: 32px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--panel2); color: var(--fg);
+    padding: 0 8px; font-size: 12px; font-weight: 500;
+  }
+  .split {
+    flex: none; display: flex; border-radius: 8px; overflow: hidden;
+    background: var(--blue); box-shadow: 0 1px 2px rgba(2,132,199,.25);
+  }
+  .split button {
+    border: 0; background: none; color: #fff; cursor: pointer; height: 32px;
+    display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600;
+    transition: background .15s;
+  }
+  .split button:hover { background: var(--blue2); }
+  .split .main { padding: 0 12px; }
+  .split .more { padding: 0 6px; border-left: 1px solid rgba(255,255,255,.28); }
+  .split.disabled { opacity: .6; pointer-events: none; }
+
+  /* Tiến trình & cảnh báo */
+  .bar { height: 6px; background: var(--hover); border-radius: 999px; overflow: hidden; }
+  .bar > i {
+    display: block; height: 100%; width: 0; border-radius: 999px;
+    background: linear-gradient(90deg, #0ea5e9, #2563eb); transition: width .2s;
+  }
+  .bar.indet > i { width: 38% !important; animation: slide 1.1s infinite ease-in-out; }
+  @keyframes slide { from { margin-left: -38%; } to { margin-left: 100%; } }
+  .prow { display: flex; align-items: center; gap: 8px; }
+  .txt { flex: 1; color: var(--muted); font-size: 11.5px; }
+  .txt.warn { color: var(--amber); font-weight: 600; }
+  .ok-txt { color: var(--green); font-weight: 600; font-size: 12px; flex: 1; }
+  .err-txt { color: var(--red); font-weight: 600; font-size: 12px; }
+  .warn-box {
+    background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-line);
+    border-radius: 8px; padding: 7px 10px; font-size: 11.5px; line-height: 1.45; word-break: break-word;
+  }
+  .raw { color: var(--muted); font-size: 11px; word-break: break-word; }
+  .path { color: var(--muted); font-size: 11px; word-break: break-all; }
+
+  button.btn {
+    cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+    border-radius: 8px; padding: 5px 11px; font-size: 12px; font-weight: 600;
+    transition: background .15s, border-color .15s;
+  }
+  button.btn:hover:not(:disabled) { background: var(--hover); }
+  button.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button.btn.primary:hover:not(:disabled) { background: var(--blue2); }
+  button.btn:disabled { opacity: .55; cursor: default; }
+
+  .strip .card { padding: 10px 12px; }
+  .strip .body { gap: 6px; }
+  .empty {
+    padding: 36px 16px; text-align: center; color: var(--muted);
+    background: var(--panel); border: 1px dashed var(--line); border-radius: 13px;
+    font-size: 12.5px; line-height: 1.6;
+  }
+
+  /* Khối cài đặt / trợ giúp */
+  .box {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 13px; padding: 13px 15px; margin-bottom: 10px;
+    line-height: 1.5; box-shadow: var(--shadow);
+  }
+  .box h4 {
+    margin: 0 0 8px; font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+  }
+  .box ul { margin: 4px 0 0; padding-left: 18px; }
+  .box li { margin-bottom: 4px; }
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; }
+  .field + .field { border-top: 1px solid var(--line); }
+  select.s {
+    background: var(--panel2); color: var(--fg); border: 1px solid var(--line);
+    border-radius: 7px; padding: 5px 8px; font-size: 12px; font-weight: 500;
+  }
+  input[type=checkbox] { accent-color: var(--blue); width: 16px; height: 16px; cursor: pointer; }
+  .backrow { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-weight: 700; }
+
+  /* Mục Buy Me a Coffee */
+  .donate-desc { font-size: 12px; color: var(--muted); margin: 0 0 10px; line-height: 1.5; }
+  .donate-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .donate-btn {
+    border: 0; border-radius: 9px; padding: 9px 12px; cursor: pointer;
+    color: #fff; font-size: 12.5px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    transition: transform .1s, background .15s;
+  }
+  .donate-btn:active { transform: scale(.98); }
+  .donate-btn.paypal { background: var(--paypal); }
+  .donate-btn.paypal:hover { background: var(--paypal2); }
+  .donate-btn.momo { background: var(--momo); }
+  .donate-btn.momo:hover { background: var(--momo2); }
+  .donate-panel {
+    margin-top: 10px; padding: 10px 12px; border-radius: 9px;
+    background: var(--panel2); border: 1px solid var(--line);
+    font-size: 11.5px; color: var(--muted); line-height: 1.55;
+  }
+  .donate-panel strong { color: var(--fg); }
+
+  /* Thanh công cụ dưới */
+  nav {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    background: var(--panel); border-top: 1px solid var(--line);
+    position: sticky; bottom: 0;
+  }
+  nav .sq { width: 34px; height: 34px; border-radius: 9px; }
+  nav .sq.on { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+  nav .pill {
+    height: 34px; border: 1px solid var(--line); background: var(--panel2); color: var(--fg);
+    border-radius: 9px; padding: 0 12px; cursor: pointer; font-size: 12px; font-weight: 600;
+    transition: all .15s;
+  }
+  nav .pill:hover { background: var(--hover); }
+  nav .pill.on { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+
+  .sel {
+    position: absolute; left: 6px; top: 6px; width: 23px; height: 23px;
+    border-radius: 50%; border: 2px solid #fff; background: rgba(15,23,42,.55);
+    color: #fff; font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  }
+  .sel:hover { background: rgba(15,23,42,.82); }
+  .sel.on { background: var(--blue); border-color: #fff; }
+  #mergebar {
+    display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+    padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line);
+  }
+  #mergebar #mcount { font-weight: 700; font-size: 12px; color: var(--blue); }
+  #mname {
+    flex: 1 1 150px; min-width: 0; background: var(--panel2); color: var(--fg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px;
+  }
+  #menu {
+    position: fixed; z-index: 10; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.22); padding: 5px; min-width: 210px;
+  }
+  #menu button {
+    display: block; width: 100%; text-align: left; background: none; border: 0;
+    color: var(--fg); padding: 8px 10px; border-radius: 7px; cursor: pointer;
+    font-size: 12px; font-weight: 500;
+  }
+  #menu button:hover { background: var(--hover); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-download" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v7M8.5 11l3.5 3.5 3.5-3.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="8 6 19 12 8 18 8 6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></symbol>
+  <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V9z"/><path d="M16 11h2a2 2 0 0 1 0 4h-2M7 4v2M11 4v2"/></symbol>
+</svg>
+
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg class="ic"><use href="#i-play"/></svg></div>
+    <b>Video Detector</b>
+    <span id="extver"></span>
+    <span id="count" hidden></span>
+  </div>
+  <span class="grow"></span>
+</header>
+
+<!-- Màn hình chính -->
+<div class="view" id="v-main">
+  <div id="notice" class="notice" hidden></div>
+  <div id="addbar" hidden>
+    <input id="addurl" type="text" placeholder="Dán link video (mp4, m3u8...), magnet:, .torrent hoặc link trang web...">
+    <button class="btn primary" id="addbtn">Tải</button>
+  </div>
+  <div id="strip" class="strip"></div>
+  <div class="toolbar" id="toolbar" hidden>
+    <input id="q" type="search" placeholder="Tìm theo tên, trang web, loại..." autocomplete="off">
+    <div class="chips" id="chips">
+      <button class="chip on" data-k="all">Tất cả</button>
+      <button class="chip" data-k="video">Video</button>
+      <button class="chip" data-k="stream">HLS / DASH</button>
+      <button class="chip" data-k="torrent">Torrent</button>
+    </div>
+  </div>
+  <div id="list"></div>
+</div>
+
+<!-- Lịch sử tải -->
+<div class="view" id="v-history" hidden>
+  <div class="backrow"><button class="link" data-back>← Quay lại</button><span class="grow"></span><button class="link" id="clearHist">Xoá lịch sử</button></div>
+  <div id="dls" class="strip"></div>
+</div>
+
+<!-- Cài đặt -->
+<div class="view" id="v-settings" hidden>
+  <div class="backrow"><button class="link" data-back>← Quay lại</button></div>
+  <div class="box">
+    <h4>Trình tải</h4>
+    <div id="hostline" class="sub"></div>
+  </div>
+  <div class="box">
+    <h4>Tuỳ chọn tải</h4>
+    <div class="field"><label for="conns" title="Chia file thành nhiều phần và tải song song như IDM.">Tăng tốc (số kết nối)</label>
+      <select id="conns" class="s"><option value="1">Tắt</option><option value="4">4 kết nối (khuyên dùng)</option><option value="8">8 kết nối</option><option value="16">16 kết nối</option></select></div>
+    <div class="field"><label for="cookies" title="Gửi đăng nhập (cookie) của trình duyệt cho trình tải, cần cho video phải đăng nhập mới xem được.">Dùng đăng nhập trình duyệt</label><input type="checkbox" id="cookies"></div>
+  </div>
+  <div class="box">
+    <h4>Buy Me a Coffee</h4>
+    <p class="donate-desc">Video Detector hoàn toàn miễn phí. Nếu công cụ hữu ích với bạn, có thể mời tác giả một ly cà phê để tiếp tục duy trì và cập nhật.</p>
+    <div class="donate-row">
+      <button class="donate-btn paypal" id="btnPaypal" type="button">
+        <svg class="ic"><use href="#i-coffee"/></svg>PayPal
+      </button>
+      <button class="donate-btn momo" id="btnMomo" type="button">
+        <svg class="ic"><use href="#i-coffee"/></svg>MoMo
+      </button>
+    </div>
+    <div class="donate-panel" id="donatePanel" hidden></div>
+  </div>
+</div>
+
+<!-- Không thấy video -->
+<div class="view" id="v-help" hidden>
+  <div class="backrow"><button class="link" data-back>← Quay lại</button></div>
+  <div class="box">
+    <h4>Không thấy video trong danh sách?</h4>
+    <ul>
+      <li>Bấm <b>phát</b> video trên trang vài giây rồi mở lại.</li>
+      <li>Nếu video tải về quá nhỏ hoặc không phát được, hãy dùng nút bên dưới để công cụ tự tìm video trong trang.</li>
+      <li>Video có bản quyền DRM (Netflix, Disney+...) không tải được.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h4>Tải nhanh theo trang</h4>
+    <div class="field"><label for="pq">Chất lượng</label>
+      <select id="pq" class="s"><option value="best">Tốt nhất</option><option value="h1080">1080p</option><option value="h720">720p</option><option value="h480">480p</option></select></div>
+    <button class="btn primary" id="page" style="width:100%;padding:10px;margin-top:6px;font-size:13px">Tải video của trang này</button>
+  </div>
+</div>
+
+<div class="grow"></div>
+<div id="mergebar" hidden>
+  <span id="mcount"></span>
+  <input id="mname" type="text" placeholder="Tên file sau khi gộp" title="Các phần được nối theo thứ tự số trên ảnh xem trước">
+  <button class="btn primary" id="mbtn"></button>
+  <button class="btn" id="mclear">Bỏ chọn</button>
+</div>
+<nav>
+  <button class="sq" id="bSettings" title="Cài đặt &amp; Ủng hộ"><svg class="ic"><use href="#i-gear"/></svg></button>
+  <span class="grow"></span>
+  <button class="pill" id="bHelp">Không thấy video?</button>
+  <button class="sq" id="bHistory" title="Lịch sử tải"><svg class="ic"><use href="#i-clock"/></svg></button>
+  <button class="sq" id="bFolder" title="Mở thư mục tải về"><svg class="ic"><use href="#i-folder"/></svg></button>
+  <button class="sq" id="bTrash" title="Xoá danh sách video"><svg class="ic"><use href="#i-trash"/></svg></button>
+  <button class="sq" id="bSide" title="Mở Side Panel cạnh trang web (Alt+Shift+V)"><svg class="ic"><use href="#i-panel"/></svg></button>
+  <button class="sq" id="bFull" title="Mở trình quản lý toàn màn hình"><svg class="ic"><use href="#i-expand"/></svg></button>
+</nav>
+<div id="menu" hidden></div>
+<script src="popup.js"></script>
+</body>
+</html>

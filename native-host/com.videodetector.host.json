@@ -1,0 +1,9 @@
+{
+  "name": "com.videodetector.host",
+  "description": "Video Detector - tr\u00ecnh h\u1ed7 tr\u1ee3 t\u1ea3i video",
+  "path": "C:\\Users\\ADMIN\\Desktop\\File Detect Ext\\video-detector-v2.8.0\\video-detector\\native-host\\run_host.bat",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://ffbehocfjcheimgoiabdlbdoklnmbbic/"
+  ]
+}
