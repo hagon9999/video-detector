@@ -766,40 +766,74 @@ $("#addbtn").onclick = addUrl;
 $("#addurl").addEventListener("keydown", (e) => { if (e.key === "Enter") addUrl(); });
 
 /* ---------- Buy Me a Coffee (PayPal / MoMo) ---------- */
-// Chỉ lưu link trung gian (PayPal.me / trang MoMo / trang QR tĩnh) dạng Base64 để tránh bot quét trực tiếp.
-// Tạo chuỗi Base64 trên Console trình duyệt: btoa("link-https-cua-ban")
+// Lưu email PayPal / link PayPal.Me dạng Base64 để tránh bot quét chữ thường trực tiếp.
+// PayPal không hỗ trợ đường dẫn /donate/ cho tài khoản Việt Nam, nên ưu tiên PayPal.Me nếu có.
 const DONATE_B64 = {
-  paypal: "",
-  momo: "",
+  paypal_email: "dGhhbmhob2FuZzI2MTExOTg4QGdtYWlsLmNvbQ==",
+  paypal_me: "",
 };
-function decodeDonateUrl(b64) {
+function decodeB64(b64) {
   if (!b64) return "";
+  try { return atob(b64.trim()); } catch { return ""; }
+}
+function decodeDonateUrl(b64) {
   try {
-    const u = atob(b64.trim());
-    const parsed = new URL(u);
+    const parsed = new URL(decodeB64(b64));
     return parsed.protocol === "https:" ? parsed.href : "";
   } catch { return ""; }
 }
+const bDonate = $("#bDonate");
+const donatePopover = $("#donatePopover");
+bDonate.onclick = (e) => {
+  e.stopPropagation();
+  donatePopover.hidden = !donatePopover.hidden;
+  if (donatePopover.hidden) $("#donatePanel").hidden = true;
+};
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#donatePopover") && !e.target.closest("#bDonate")) {
+    donatePopover.hidden = true;
+  }
+});
 function openDonate(method) {
   const panel = $("#donatePanel");
-  const label = method === "paypal" ? "PayPal" : "MoMo";
-  const url = decodeDonateUrl(DONATE_B64[method]);
-  if (url) {
-    panel.hidden = true;
-    chrome.tabs.create({ url });
+  if (method === "paypal") {
+    const meUrl = decodeDonateUrl(DONATE_B64.paypal_me);
+    if (meUrl) {
+      chrome.tabs.create({ url: meUrl });
+      return;
+    }
+    const email = decodeB64(DONATE_B64.paypal_email);
+    if (email) {
+      copy(email);
+      panel.hidden = false;
+      panel.textContent = "";
+      panel.append(
+        el("strong", "", "PayPal: "),
+        document.createTextNode(email),
+        document.createElement("br"),
+        document.createTextNode("✓ Đã copy email — bạn có thể gửi qua app/web PayPal.")
+      );
+      return;
+    }
+  }
+  if (method === "momo") {
+    panel.hidden = false;
+    panel.textContent = "";
+    const img = el("img", "momo-qr");
+    img.src = "icons/momo-qr.jpg";
+    img.alt = "MoMo VietQR";
+    img.onerror = () => {
+      panel.textContent = "";
+      panel.append(
+        el("strong", "", "MoMo: "),
+        document.createTextNode("hãy lưu ảnh QR vào "),
+        el("code", "", "extension/icons/momo-qr.jpg"),
+        document.createTextNode(".")
+      );
+    };
+    panel.append(img);
     return;
   }
-  panel.hidden = false;
-  panel.textContent = "";
-  const strong = el("strong", "", `Chưa cấu hình link ${label}. `);
-  panel.append(
-    strong,
-    document.createTextNode("Để gắn link an toàn (không lộ số tài khoản/SĐT trực tiếp), hãy mở "),
-    el("code", "", "extension/popup.js"),
-    document.createTextNode(", tìm "),
-    el("code", "", "DONATE_B64"),
-    document.createTextNode(` và dán chuỗi Base64 của link HTTPS ${label}.`)
-  );
 }
 $("#btnPaypal").onclick = () => openDonate("paypal");
 $("#btnMomo").onclick = () => openDonate("momo");

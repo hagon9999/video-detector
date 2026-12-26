@@ -1,5 +1,16 @@
 # Lịch sử phiên bản
 
+## 2.14.2
+- Sửa lỗi mã QR MoMo bị cắt cạnh dưới trong popup: chuyển khung Donate vào luồng bố cục để cửa sổ popup tự giãn vừa đủ chiều cao, cân chỉnh kích thước QR và làm rõ nét icon MoMo.
+- Sửa lỗi PayPal báo *“Donations aren't supported in this organization's country”* (PayPal không hỗ trợ đường dẫn `/donate/` cho tài khoản VN): chuyển sang copy thẳng email PayPal kèm hướng dẫn gửi, đồng thời hỗ trợ điền sẵn `DONATE_B64.paypal_me` nếu muốn mở thẳng link `PayPal.Me`.
+
+## 2.14.1
+- Hiển thị trực tiếp mã **QR MoMo (VietQR)** ngay trong popover Donate khi bấm nút MoMo (đọc ảnh cục bộ `extension/icons/momo-qr.jpg`).
+
+## 2.14.0
+- Đưa nút **Buy Me a Coffee** dạng icon bắt mắt (không chữ, nền gradient cam-vàng) ra góc phải thanh tiêu đề (`popup.html`), mở popover chọn **PayPal** hoặc **MoMo** chỉ với 1 cú bấm.
+- Gắn sẵn tài khoản **PayPal** (lưu dạng Base64 trong `popup.js` thay vì chữ thường trong HTML).
+
 ## 2.13.3
 - Thêm nút **Tải trình hỗ trợ (Windows)** trong thẻ thông báo popup và mục **⚙ Cài đặt**, mở thẳng trang bản phát hành mới nhất (`releases/latest`) trên GitHub (không cần sửa link mỗi khi ra bản mới).
 

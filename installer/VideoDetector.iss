@@ -2,7 +2,7 @@
 ; Can cai Inno Setup (https://jrsoftware.org/isinfo.php) va chay build_exe.bat truoc khi Compile.
 
 #define MyAppName "Video Detector"
-#define MyAppVersion "2.13.3"
+#define MyAppVersion "2.14.2"
 #define MyExtId "ffbehocfjcheimgoiabdlbdoklnmbbic"
 #define MyHostName "com.videodetector.host"
 

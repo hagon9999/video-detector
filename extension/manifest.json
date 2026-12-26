@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Video Detector",
-  "version": "2.13.3",
+  "version": "2.14.2",
   "description": "Phát hiện video trên trang web và tải về chỉ với một cú bấm.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAs3l38JjvYUlwfxt6/A/4nFCY39jAavKu9eXlcOsLCqFy8ITB+WCFPeMvxz4xITHDyQbI/fSF5/EsByEtGFIAPkKNdO56mJc5hX1VWI4vCVkXfkbzhPi3xGFScBoqY4oaKV4ZCq4SfftBOLVzg2HniBv3d9Evg8TKHSDsswQnE6/NaWh5P7JtPfAkAa/NOUmPFfPA7fOSISDNFG1JMMFqAwazMbxGHgpoDUya03Nooie+PnC+UTmvT5AJj2uiwPbAeMPJQLbhKoAcGytsbEZrESgsdnUrEzKZyTkcfQBHChADO5J4G5TNhb7deIPTD44R3/6vy8XRcfAZxR42Ke65VQIDAQAB",
   "permissions": [
