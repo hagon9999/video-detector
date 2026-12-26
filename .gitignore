@@ -1,0 +1,28 @@
+# Python & môi trường ảo
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# File sinh tự động khi cài đặt native-host
+native-host/run_host.bat
+native-host/run_host.sh
+native-host/com.videodetector.host.json
+
+# Log & file tạm
+*.log
+*.log.*
+
+# File thực thi & bản đóng gói
+*.exe
+*.zip
+installer/build/
+installer/dist/
+installer/output/
+
+# IDE & hệ điều hành
+node_modules/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
