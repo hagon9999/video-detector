@@ -19,6 +19,7 @@ native-host/com.videodetector.host.json
 installer/build/
 installer/dist/
 installer/output/
+cws-build/
 
 # IDE & hệ điều hành
 node_modules/

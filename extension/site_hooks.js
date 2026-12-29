@@ -7,9 +7,14 @@
   const seen = new Set();
   const host = location.hostname.toLowerCase();
 
+  const SPLIT_EXT_RE = /\.(m4s|ts|cmfv|cmfa|aac|m4a|mp3|vtt|webvtt|srt|ass)(\/|$)/;
+
   function emit(url, kind) {
     if (!url || typeof url !== "string") return;
     if (!/^https?:\/\//i.test(url)) return;
+    const clean = url.split("?")[0].split("#")[0].toLowerCase();
+    // Bỏ qua các mảnh/track tách rời (chỉ có hình hoặc chỉ có tiếng) để ưu tiên manifest hoàn chỉnh hoặc link trang (PAGE)
+    if (SPLIT_EXT_RE.test(clean)) return;
     if (seen.has(url)) return;
     seen.add(url);
     window.postMessage({ __vd: 1, type: "found", url, kind: kind || classify(url) }, "*");
@@ -85,11 +90,10 @@
       const pi = window.__playinfo__;
       const data = pi && pi.data;
       if (!data) return;
+      // Chỉ lấy luồng progressive hoàn chỉnh (durl); bỏ qua các track DASH .m4s tách rời
+      // để extension tự chuyển sang thẻ PAGE (yt-dlp ghép hình + tiếng).
       if (Array.isArray(data.durl)) {
         data.durl.forEach((d) => d && d.url && emit(d.url, "file"));
-      }
-      if (data.dash && Array.isArray(data.dash.video)) {
-        data.dash.video.forEach((v) => v && v.baseUrl && emit(v.baseUrl, "file"));
       }
     } catch {}
   }

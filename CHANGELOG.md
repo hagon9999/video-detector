@@ -1,5 +1,19 @@
 # Lịch sử phiên bản
 
+## 2.14.6
+- Chuyển quyền `"cookies"` từ `permissions` bắt buộc sang **`optional_permissions`** trong `manifest.json` để giảm quyền nhạy cảm khi cài mới và dễ qua vòng duyệt Chrome Web Store.
+- Cập nhật `extension/popup.js` chỉ gọi `chrome.permissions.request({ permissions: ["cookies"] })` khi người dùng chủ động bật tuỳ chọn *Dùng đăng nhập trình duyệt*.
+
+## 2.14.5
+- Chuyển nút **PayPal** sang mở trực tiếp link `PayPal.Me`, bỏ `atob()` và gỡ email cá nhân khỏi `extension/popup.js` để sạch mã nguồn và tránh cảnh báo obfuscation khi duyệt Chrome Web Store.
+
+## 2.14.4
+- Siết chặt bộ lọc chung `SPLIT_EXT_RE` trong `background.js` (cả `classify()` lẫn `case "found"`) và `popup.js` (`allItems()`): chặn triệt để các file/track `.m4s`, `.m4a`, `.cmfv`, `.cmfa`, `.aac`, `.ts` tách rời (kể cả các mục cũ còn kẹt trong `chrome.storage.session`), giúp danh sách không bị lẫn track rời chỉ có hình hoặc chỉ có tiếng.
+
+## 2.14.3
+- Áp dụng bộ lọc chung trong `site_hooks.js` để bỏ qua các file/track adaptive tách rời (`.m4s`, `.ts`, `.cmfv`, `.cmfa`, `.aac`, `.m4a`, `.mp3`, `.vtt`, `.srt`, `.ass`) trên mọi nền tảng, chỉ giữ lại manifest hoàn chỉnh (`.m3u8`, `.mpd`) hoặc file progressive đầy đủ — tránh tải nhầm file chỉ có tiếng/hình và để extension tự ưu tiên thẻ `PAGE` (gửi URL trang cho `yt-dlp` ghép hình + tiếng).
+- Bỏ việc phát ra `dash.video[].baseUrl` rời rạc trong `extractBilibili()`.
+
 ## 2.14.2
 - Sửa lỗi mã QR MoMo bị cắt cạnh dưới trong popup: chuyển khung Donate vào luồng bố cục để cửa sổ popup tự giãn vừa đủ chiều cao, cân chỉnh kích thước QR và làm rõ nét icon MoMo.
 - Sửa lỗi PayPal báo *“Donations aren't supported in this organization's country”* (PayPal không hỗ trợ đường dẫn `/donate/` cho tài khoản VN): chuyển sang copy thẳng email PayPal kèm hướng dẫn gửi, đồng thời hỗ trợ điền sẵn `DONATE_B64.paypal_me` nếu muốn mở thẳng link `PayPal.Me`.

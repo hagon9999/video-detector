@@ -23,7 +23,7 @@ function ic(name) {
 let tab = null; // tab hiện tại (chế độ popup)
 let tabsInfo = {}; // id -> {title,url} (chế độ toàn màn hình)
 let snap = {}; // bản sao chrome.storage.session
-let settings = { cookies: true, connections: "4" };
+let settings = { cookies: false, connections: "4" };
 let query = "";
 let kind = "all";
 let view = "main";
@@ -331,6 +331,9 @@ function allItems() {
   } else if (tab) {
     out = (snap["tab_" + tab.id] || []).map((i) => ({ ...i, tabId: tab.id }));
   }
+  // ẩn các mảnh/track adaptive tách rời còn lưu trong session cũ (.m4s, .m4a, .cmfv...)
+  const splitRe = /\.(m4s|ts|cmfv|cmfa|aac|m4a|mp3|vtt|webvtt|srt|ass)(\/|$)/i;
+  out = out.filter((i) => i.type === "blob" || i.type === "torrent" || !splitRe.test(String(i.url || "").split("?")[0].split("#")[0]));
   // ẩn video nhỏ hơn 1 MB (thường là quảng cáo/đoạn xem trước); size = 0 nghĩa là chưa biết nên vẫn giữ
   out = out.filter((i) => !(i.type === "file" && i.size && i.size < 1048576));
   // ẩn các playlist con thuộc về một playlist chính (master)
@@ -683,6 +686,12 @@ async function init() {
   const saved = await chrome.storage.local.get(["cookies", "connections"]);
   settings = { ...settings, ...saved };
   $("#conns").value = String(settings.connections);
+  if (settings.cookies && chrome.permissions) {
+    try {
+      const ok = await chrome.permissions.contains({ permissions: ["cookies"] });
+      if (!ok) settings.cookies = false;
+    } catch {}
+  }
   $("#cookies").checked = !!settings.cookies;
 
   snap = await chrome.storage.session.get(null);
@@ -730,7 +739,20 @@ $("#bSide").onclick = () => {
 };
 $("#bFull").onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?full=1") }); window.close(); };
 $("#conns").onchange = (e) => { settings.connections = e.target.value; chrome.storage.local.set({ connections: settings.connections }); };
-$("#cookies").onchange = (e) => { settings.cookies = e.target.checked; chrome.storage.local.set({ cookies: settings.cookies }); };
+$("#cookies").onchange = async (e) => {
+  const want = e.target.checked;
+  if (want && chrome.permissions) {
+    const granted = await chrome.permissions.request({ permissions: ["cookies"] });
+    if (!granted) {
+      e.target.checked = false;
+      settings.cookies = false;
+      chrome.storage.local.set({ cookies: false });
+      return;
+    }
+  }
+  settings.cookies = want;
+  chrome.storage.local.set({ cookies: want });
+};
 $("#mname").addEventListener("input", (e) => { e.target.dataset.touched = "1"; });
 $("#mclear").onclick = () => { selected = []; lastItemsSig = ""; render(); };
 $("#mbtn").onclick = () => {
@@ -765,23 +787,8 @@ function addUrl() {
 $("#addbtn").onclick = addUrl;
 $("#addurl").addEventListener("keydown", (e) => { if (e.key === "Enter") addUrl(); });
 
-/* ---------- Buy Me a Coffee (PayPal / MoMo) ---------- */
-// Lưu email PayPal / link PayPal.Me dạng Base64 để tránh bot quét chữ thường trực tiếp.
-// PayPal không hỗ trợ đường dẫn /donate/ cho tài khoản Việt Nam, nên ưu tiên PayPal.Me nếu có.
-const DONATE_B64 = {
-  paypal_email: "dGhhbmhob2FuZzI2MTExOTg4QGdtYWlsLmNvbQ==",
-  paypal_me: "",
-};
-function decodeB64(b64) {
-  if (!b64) return "";
-  try { return atob(b64.trim()); } catch { return ""; }
-}
-function decodeDonateUrl(b64) {
-  try {
-    const parsed = new URL(decodeB64(b64));
-    return parsed.protocol === "https:" ? parsed.href : "";
-  } catch { return ""; }
-}
+/* ---------- Buy Me a Coffee (PayPal.Me / MoMo) ---------- */
+const PAYPAL_ME_URL = "https://paypal.me/hagon9999";
 const bDonate = $("#bDonate");
 const donatePopover = $("#donatePopover");
 bDonate.onclick = (e) => {
@@ -797,24 +804,8 @@ document.addEventListener("click", (e) => {
 function openDonate(method) {
   const panel = $("#donatePanel");
   if (method === "paypal") {
-    const meUrl = decodeDonateUrl(DONATE_B64.paypal_me);
-    if (meUrl) {
-      chrome.tabs.create({ url: meUrl });
-      return;
-    }
-    const email = decodeB64(DONATE_B64.paypal_email);
-    if (email) {
-      copy(email);
-      panel.hidden = false;
-      panel.textContent = "";
-      panel.append(
-        el("strong", "", "PayPal: "),
-        document.createTextNode(email),
-        document.createElement("br"),
-        document.createTextNode("✓ Đã copy email — bạn có thể gửi qua app/web PayPal.")
-      );
-      return;
-    }
+    chrome.tabs.create({ url: PAYPAL_ME_URL });
+    return;
   }
   if (method === "momo") {
     panel.hidden = false;

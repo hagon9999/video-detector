@@ -18,6 +18,8 @@ function rememberReqHeaders(id, ref, orig) {
   reqHeaders.set(id, { referer: ref || "", origin: orig || "" });
 }
 
+const SPLIT_EXT_RE = /\.(m4s|ts|cmfv|cmfa|aac|m4a|mp3|vtt|webvtt|srt|ass)(\/|$)/i;
+
 function classify(url, contentType, contentDisposition) {
   if (/^magnet:\?xt=/i.test(url)) return "torrent";
   const clean = url.split("?")[0].split("#")[0].toLowerCase();
@@ -28,8 +30,8 @@ function classify(url, contentType, contentDisposition) {
   // Kiểm tra HLS/DASH TRƯỚC bộ lọc tên segment để không bỏ nhầm playlist dài
   if (/\.m3u8(\/|$)/.test(clean) || /[?&](?:format|type|ext)=m3u8\b/i.test(url) || ct.includes("mpegurl")) return "hls";
   if (/\.mpd(\/|$)/.test(clean) || /[?&](?:format|type|ext)=mpd\b/i.test(url) || ct.includes("dash+xml")) return "dash";
-  // các mảnh nhỏ của luồng (segment) không phải video hoàn chỉnh -> bỏ qua
-  if (/\.(m4s|ts|cmfv|cmfa|aac|vtt|webvtt|srt|ass)$/.test(clean)) return null;
+  // các mảnh nhỏ của luồng / track tách rời (chỉ hình hoặc chỉ tiếng) -> bỏ qua
+  if (SPLIT_EXT_RE.test(clean)) return null;
   if (/(^|[\/_.-])(seg|segment|chunk|frag|fragment)[-_]?\d+/i.test(clean)) return null;
   if (/\.(mp4|webm|mkv|mov|flv|m4v|ogv)(\/|$)/.test(clean)) return "file";
   if (/filename\*?=(?:utf-8'')?"?[^;"]+\.(mp4|webm|mkv|mov|flv|m4v|ogv)\b/.test(cd)) return "file";
@@ -418,9 +420,13 @@ function post(m) {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   switch (msg.type) {
-    case "found":
-      if (sender.tab) addItem(sender.tab.id, { url: msg.url, type: msg.kind, size: 0, referer: sender.url || "", origin: msg.origin || "", frameId: sender.frameId, time: Date.now() });
+    case "found": {
+      if (!sender.tab) break;
+      const clean = String(msg.url || "").split("?")[0].split("#")[0].toLowerCase();
+      if (msg.kind !== "blob" && SPLIT_EXT_RE.test(clean)) break;
+      addItem(sender.tab.id, { url: msg.url, type: msg.kind, size: 0, referer: sender.url || "", origin: msg.origin || "", frameId: sender.frameId, time: Date.now() });
       break;
+    }
     case "meta":
       if (sender.tab) saveMeta(sender.tab.id, { thumb: msg.thumb || "", poster: msg.poster || "", duration: msg.duration || 0, src: msg.src || "" });
       break;
