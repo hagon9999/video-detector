@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Video Detector"
+  },
+  "extDesc": {
+    "message": "Detect non-DRM videos and magnet/torrent links on web pages and download them in one click."
+  },
+  "cmdOpenSidePanel": {
+    "message": "Open Video Detector (Side Panel)"
+  }
+}

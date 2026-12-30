@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Video Detector"
+  },
+  "extDesc": {
+    "message": "Phát hiện video trên trang web và tải về chỉ với một cú bấm."
+  },
+  "cmdOpenSidePanel": {
+    "message": "Mở bảng Video Detector (Side Panel)"
+  }
+}

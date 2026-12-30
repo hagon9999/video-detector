@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 2.14.7
+- Hỗ trợ đa ngôn ngữ chuẩn Chrome MV3 (`_locales/en/messages.json` và `_locales/vi/messages.json`), đặt `default_locale: "en"` và dùng khoá `__MSG_*__` trong `manifest.json` để Chrome Web Store tự hiển thị tên/mô tả theo ngôn ngữ trình duyệt và cho phép tạo nhiều bản Store Listing (Anh / Việt).
+
 ## 2.14.6
 - Chuyển quyền `"cookies"` từ `permissions` bắt buộc sang **`optional_permissions`** trong `manifest.json` để giảm quyền nhạy cảm khi cài mới và dễ qua vòng duyệt Chrome Web Store.
 - Cập nhật `extension/popup.js` chỉ gọi `chrome.permissions.request({ permissions: ["cookies"] })` khi người dùng chủ động bật tuỳ chọn *Dùng đăng nhập trình duyệt*.
