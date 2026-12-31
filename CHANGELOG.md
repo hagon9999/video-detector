@@ -1,5 +1,15 @@
 # Lịch sử phiên bản
 
+## 2.14.9
+- Dịch nốt toàn bộ chuỗi trong `background.js` (menu chuột phải, thông báo hệ thống, trạng thái bắt đầu/cập nhật `yt-dlp`, lỗi ngắt tiến trình nền/mất kết nối) sang `chrome.i18n.getMessage()` với **154 khoá** đối chiếu 1-1 giữa `en` và `vi`.
+- Tự động ẩn nút **MoMo** với người dùng ngôn ngữ không phải tiếng Việt (giữ nút **PayPal** căn giữa).
+- Bổ sung hướng dẫn tự động theo hệ điều hành: hiện bộ cài Windows cho máy Windows, và hướng dẫn dùng chế độ tải HLS nhẹ trong trình duyệt / lệnh `yt-dlp` cho macOS & Linux.
+- Chuẩn hoá `friendlyError()` bắt được cả thông báo lỗi tiếng Anh lẫn tiếng Việt; sửa `contextMenus` đọc cookie sang `saved.cookies === true`.
+
+## 2.14.8
+- Hoàn thiện đa ngôn ngữ **Full i18n (`en` / `vi`)** cho toàn bộ giao diện bên trong extension (`popup.html`, `popup.js`, `browser_dl.html`, `browser_dl.js`) bằng `chrome.i18n.getMessage()` với 138 khoá đối chiếu đầy đủ giữa `_locales/en/messages.json` và `_locales/vi/messages.json`.
+- Không thay đổi logic bắt link/tải video chính và không cần build lại `VideoDetectorSetup.exe` (`HOST_MIN` giữ nguyên `2.8.0`).
+
 ## 2.14.7
 - Hỗ trợ đa ngôn ngữ chuẩn Chrome MV3 (`_locales/en/messages.json` và `_locales/vi/messages.json`), đặt `default_locale: "en"` và dùng khoá `__MSG_*__` trong `manifest.json` để Chrome Web Store tự hiển thị tên/mô tả theo ngôn ngữ trình duyệt và cho phép tạo nhiều bản Store Listing (Anh / Việt).
 

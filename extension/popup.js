@@ -4,6 +4,21 @@ const SIDE = new URLSearchParams(location.search).has("side");
 if (FULL) document.body.classList.add("full");
 if (SIDE) document.body.classList.add("side");
 
+const t = (key, subs) => {
+  try {
+    const msg = chrome.i18n.getMessage(key, subs);
+    if (msg) return msg;
+  } catch {}
+  return key;
+};
+function applyI18n() {
+  document.documentElement.lang = t("htmlLang") || "en";
+  document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-html]").forEach((n) => { n.innerHTML = t(n.dataset.i18nHtml); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((n) => { n.placeholder = t(n.dataset.i18nPlaceholder); });
+  document.querySelectorAll("[data-i18n-title]").forEach((n) => { n.title = t(n.dataset.i18nTitle); });
+}
+
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -77,19 +92,25 @@ async function copy(text, btn) {
 function latestDl(url) {
   return Object.values(downloads()).filter((d) => d.url === url).sort((a, b) => b.startedAt - a.startedAt)[0];
 }
+const IS_VI = (() => {
+  try { return /^vi\b/i.test(chrome.i18n.getUILanguage()); } catch { return false; }
+})();
+const IS_WIN = /win/i.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || "");
+
 function friendlyError(m = "") {
-  if (/403|forbidden/i.test(m)) return "Website từ chối cho tải. Hãy tải lại trang, bấm phát video rồi thử lại.";
-  if (/404|not found/i.test(m)) return "Link video không còn tồn tại hoặc đã hết hạn. Hãy tải lại trang rồi thử lại.";
-  if (/DRM/i.test(m)) return "Video được bảo vệ bản quyền (DRM) nên không tải được.";
-  if (/Unsupported URL/i.test(m)) return "Công cụ chưa nhận ra video trên trang này. Hãy thử nút “Tải” ở thẻ video bên dưới.";
-  if (/sign in|log ?in|cookies|private|members/i.test(m)) return "Video cần đăng nhập. Hãy đăng nhập trên trang, bật “Dùng đăng nhập trình duyệt” (⚙) rồi thử lại.";
-  if (/chỗ trống|bị ngắt giữa chừng/i.test(m)) return m;
-  if (/treo|không có dữ liệu mới/i.test(m)) return "Tải bị treo (website ngừng gửi dữ liệu). Hãy tải lại trang, bấm phát video rồi tải lại. Nếu vẫn lỗi, giảm “Tăng tốc” trong ⚙ xuống 1–4 kết nối.";
-  if (/nối được các phần/i.test(m)) return "Không nối được các phần thành một file. Chi tiết: " + m.slice(-120);
+  if (/403|forbidden/i.test(m)) return t("err403");
+  if (/404|not found/i.test(m)) return t("err404");
+  if (/DRM/i.test(m)) return t("errDrm");
+  if (/Unsupported URL/i.test(m)) return t("errUnsupported");
+  if (/sign in|log ?in|cookies|private|members/i.test(m)) return t("errLogin");
+  if (/background worker|dừng tiến trình nền/i.test(m)) return t("bgInterrupted");
+  if (/chỗ trống|bị ngắt giữa chừng|disk space|no space/i.test(m)) return t("errDiskSpace");
+  if (/treo|không có dữ liệu mới|stall|timed? ?out/i.test(m)) return t("errStalled");
+  if (/nối được các phần|merge/i.test(m)) return t("errMerge", [String(m).slice(-120)]);
   if (/aria2c/i.test(m)) return m;
-  if (/ffmpeg/i.test(m)) return "Máy thiếu ffmpeg nên không ghép được video.";
-  if (/Mất kết nối|exited|disconnected/i.test(m)) return "Mất kết nối với trình tải. Hãy thử lại.";
-  return "Tải không thành công.";
+  if (/ffmpeg/i.test(m)) return t("errFfmpeg");
+  if (/Mất kết nối|Không kết nối|exited|disconnected|Lost connection|Could not connect/i.test(m)) return t("errDisconnect");
+  return t("errGeneric");
 }
 function startDownload(url, referer, title, label, engine, quality, origin) {
   send({
@@ -156,7 +177,7 @@ function formatOptions(it) {
   });
   if (!opts.length) {
     const est = it.type === "file" ? it.size || 0 : it.estSize || 0;
-    opts.push({ value: "best", label: extOf(it) + (est ? ` · ${it.type === "file" ? "" : "~"}${sz(est)}` : " · gốc"), est });
+    opts.push({ value: "best", label: extOf(it) + (est ? ` · ${it.type === "file" ? "" : "~"}${sz(est)}` : t("fmtOriginal")), est });
   }
   return opts;
 }
@@ -197,32 +218,34 @@ function renderNotice() {
   n.hidden = false;
   n.textContent = "";
   if (hostOld(h)) {
-    const dir = h.path ? h.path.replace(/[\\/][^\\/]*$/, "") : "thư mục native-host đã cài lần đầu";
-    n.innerHTML = `⚠ Trình tải đang chạy <b>bản cũ (${esc(h.version || "2.0")})</b>. Hãy chép đè file <code>host.py</code> mới vào đúng thư mục này: <code>${esc(dir)}</code>, rồi đóng hẳn Chrome và mở lại.`;
+    const dir = h.path ? h.path.replace(/[\\/][^\\/]*$/, "") : t("hostDefaultDir");
+    n.innerHTML = t("hostOldBanner", [esc(h.version || "2.0"), esc(dir)]);
     return;
   }
   const id = chrome.runtime.id;
   if (h.missing && /forbidden/i.test(h.error || "")) {
-    n.innerHTML = `<div class="notice-title">⚠ Trình hỗ trợ chưa nhận diện extension này</div><div>ID hiện tại: <code>${esc(id)}</code>. Tải bản cài mới nhất hoặc nhấp đúp <code>cai-dat.bat</code> trong <code>native-host</code> để đăng ký lại rồi mở lại Chrome.</div>`;
-  } else if (h.missing) {
+    n.innerHTML = `<div class="notice-title">${t("hostForbiddenTitle")}</div><div>${t("hostForbiddenBody", [esc(id)])}</div>`;
+  } else if (h.missing && IS_WIN) {
     n.innerHTML =
-      `<div class="notice-title">Chưa cài trình hỗ trợ tải video</div>` +
-      `<div>Hiện chỉ tải được file trực tiếp. Để tải HLS/DASH, Torrent và tăng tốc đa luồng:</div>` +
+      `<div class="notice-title">${t("hostMissingTitle")}</div>` +
+      `<div>${t("hostMissingIntro")}</div>` +
       `<ol class="notice-steps">` +
-        `<li>Bấm <b>Tải trình hỗ trợ (Windows)</b> bên dưới (hoặc chạy <code>native-host\\cai-dat.bat</code>).</li>` +
-        `<li>Mở file vừa tải để cài đặt một lần duy nhất.</li>` +
-        `<li>Đóng hẳn Chrome rồi mở lại.</li>` +
+        `<li>${t("hostMissingStep1")}</li>` +
+        `<li>${t("hostMissingStep2")}</li>` +
+        `<li>${t("hostMissingStep3")}</li>` +
       `</ol>`;
+  } else if (h.missing) {
+    n.innerHTML = `<div class="notice-title">${t("hostMissingTitle")}</div><div>${t("hostMissingOtherOs")}</div>`;
   } else {
-    n.textContent = "Không kết nối được trình tải: " + (h.error || "lỗi không rõ");
+    n.textContent = t("hostError", [h.error || t("hostUnknownErr")]);
   }
   const acts = el("div", "notice-acts");
-  if (h.missing && RELEASES_URL) {
-    const dl = el("button", "btn primary", "Tải trình hỗ trợ (Windows)");
+  if (h.missing && IS_WIN && RELEASES_URL) {
+    const dl = el("button", "btn primary", t("hostDownloadBtn"));
     dl.onclick = () => chrome.tabs.create({ url: RELEASES_URL });
     acts.append(dl);
   }
-  const b = el("button", "btn" + (h.missing && RELEASES_URL ? "" : " primary"), "Kiểm tra lại");
+  const b = el("button", "btn" + (h.missing && IS_WIN && RELEASES_URL ? "" : " primary"), t("hostRetryBtn"));
   b.onclick = () => send({ type: "ping" });
   acts.append(b);
   n.append(acts);
@@ -231,30 +254,30 @@ function renderHostLine() {
   const e = $("#hostline");
   const h = host();
   e.textContent = "";
-  if (h === undefined) { e.textContent = "Đang kiểm tra..."; return; }
+  if (h === undefined) { e.textContent = t("hostChecking"); return; }
   if (!h.ok) {
-    e.append(el("div", "", "Chưa kết nối trình tải."));
-    e.append(el("div", "path", "Tải bộ cài mới nhất trên GitHub Releases hoặc nhấp đúp native-host\\cai-dat.bat để cài tự động."));
+    e.append(el("div", "", t("hostNotConnected")));
+    e.append(el("div", "path", t("hostNotConnectedHint")));
     if (RELEASES_URL) {
-      const dl = el("button", "link", "Tải trình hỗ trợ (Windows)");
+      const dl = el("button", "link", t("hostDownloadBtn"));
       dl.onclick = () => chrome.tabs.create({ url: RELEASES_URL });
       e.append(dl, " · ");
     }
-    const b = el("button", "link", "Kiểm tra lại");
+    const b = el("button", "link", t("hostRetryBtn"));
     b.onclick = () => send({ type: "ping" });
     e.append(b);
     return;
   }
-  e.append(el("div", "", h.updateMsg || `✓ Sẵn sàng · yt-dlp ${h.ytdlp || "?"}` + (h.ffmpeg ? "" : " · thiếu ffmpeg") + (h.aria2 ? " · aria2c ✓" : " · chưa có aria2c")));
-  e.append(el("div", "path", "Trình tải: v" + (h.version || "cũ") + (h.path ? " · " + h.path : "")));
-  e.append(el("div", "path", "File lưu vào: " + (h.dir || "Downloads")));
+  e.append(el("div", "", h.updateMsg || t("hostReady", [h.ytdlp || "?"]) + (h.ffmpeg ? "" : t("hostNoFfmpeg")) + (h.aria2 ? t("hostAriaOk") : t("hostAriaMissing"))));
+  e.append(el("div", "path", t("hostVersionLine", [h.version || t("hostVersionOld")]) + (h.path ? " · " + h.path : "")));
+  e.append(el("div", "path", t("hostSaveDir", [h.dir || "Downloads"])));
   if (h.log) {
-    e.append(el("div", "path", "Nhật ký lỗi: " + h.log));
-    const ob = el("button", "link", "Mở file nhật ký");
+    e.append(el("div", "path", t("hostLogPath", [h.log])));
+    const ob = el("button", "link", t("hostOpenLog"));
     ob.onclick = () => send({ type: "open", path: h.log });
     e.append(ob, " · ");
   }
-  const b = el("button", "link", "Cập nhật yt-dlp");
+  const b = el("button", "link", t("hostUpdateYtdlp"));
   b.disabled = !!h.updating;
   b.onclick = () => send({ type: "update" });
   e.append(b);
@@ -270,21 +293,21 @@ function buildDlCard(d) {
     const bar = el("div", "bar"); bar.append(document.createElement("i"));
     const row = el("div", "prow");
     row.append(el("span", "txt"));
-    const c = el("button", "btn", "Huỷ"); c.onclick = () => send({ type: "cancel", id: d.id });
-    const x = el("button", "btn", "✕"); x.title = "Xoá thẻ này"; x.onclick = () => send({ type: "removeDl", id: d.id });
+    const c = el("button", "btn", t("btnCancel")); c.onclick = () => send({ type: "cancel", id: d.id });
+    const x = el("button", "btn", "✕"); x.title = t("btnRemoveCard"); x.onclick = () => send({ type: "removeDl", id: d.id });
     row.append(c, x);
     body.append(bar, row);
   } else if (d.status === "done") {
     const row = el("div", "prow");
-    row.append(el("span", "ok-txt", "✓ Đã tải xong"));
-    const o = el("button", "btn primary", "Mở thư mục"); o.onclick = () => send({ type: "open", path: d.filename });
+    row.append(el("span", "ok-txt", t("dlDone")));
+    const o = el("button", "btn primary", t("btnOpenFolder")); o.onclick = () => send({ type: "open", path: d.filename });
     row.append(o);
     body.append(row, el("div", "path", d.filename || ""));
     if (d.warning) body.append(el("div", "warn-box", "⚠ " + d.warning));
   } else if (d.status === "error") {
     body.append(el("div", "err-txt", friendlyError(d.error)), el("div", "raw", d.error || ""));
   } else {
-    body.append(el("div", "sub", "Đã huỷ"));
+    body.append(el("div", "sub", t("dlCancelled")));
   }
   card.append(body);
   return card;
@@ -300,11 +323,11 @@ function updateDlProgress(root) {
     const txt = card.querySelector(".txt");
     const idle = d.updatedAt ? Math.round((Date.now() - d.updatedAt) / 1000) : 0;
     if (idle > 45) {
-      txt.textContent = `⚠ ${idle}s không có tiến triển — có thể bị treo. Bấm Huỷ rồi tải lại.`;
+      txt.textContent = t("dlStallWarn", [String(idle)]);
       txt.classList.add("warn");
     } else {
       txt.classList.remove("warn");
-      txt.textContent = (p != null && d.status !== "starting" ? p.toFixed(0) + "% · " : "") + (d.text || "Đang tải...");
+      txt.textContent = (p != null && d.status !== "starting" ? p.toFixed(0) + "% · " : "") + (d.text || t("dlDownloading"));
     }
   });
 }
@@ -315,7 +338,7 @@ function renderHistory() {
   if (sig !== lastDlSig) {
     lastDlSig = sig;
     box.innerHTML = "";
-    if (!list.length) box.append(el("div", "empty", "Chưa có video nào được tải."));
+    if (!list.length) box.append(el("div", "empty", t("historyEmpty")));
     list.forEach((d) => box.append(buildDlCard(d)));
   }
   updateDlProgress(box);
@@ -367,7 +390,7 @@ function altLabel(m, i) {
   let u = m.url.split("?")[0];
   try { u = decodeURIComponent(u); } catch {}
   const h = (/(?:^|[^\d])(2160|1440|1080|720|576|480|360|240|144)p?(?:[^\d]|$)/.exec(u) || [])[1];
-  return { h: h ? +h : 0, label: h ? h + "p" : "Luồng " + (i + 1) };
+  return { h: h ? +h : 0, label: h ? h + "p" : t("streamLabel", [String(i + 1)]) };
 }
 
 function matches(it) {
@@ -423,7 +446,7 @@ function buildCard(it) {
   if (it.type !== "blob" && !isTorrent(it)) {
     const idx = selected.indexOf(it.url);
     const s = el("button", "sel" + (idx >= 0 ? " on" : ""), idx >= 0 ? String(idx + 1) : "");
-    s.title = "Chọn để gộp nhiều phần thành một file";
+    s.title = t("selMergeTitle");
     s.onclick = (e) => { e.stopPropagation(); toggleSel(it.url); };
     th.append(s);
   }
@@ -439,7 +462,7 @@ function buildCard(it) {
   title.title = it.url;
   top.append(title);
   const x = el("button", "x");
-  x.title = "Ẩn video này khỏi danh sách";
+  x.title = t("dismissTitle");
   x.append(ic("close"));
   x.onclick = () => (it._alts || [it]).forEach((m) => send({ type: "dismiss", tabId: it.tabId, url: m.url }));
   top.append(x);
@@ -449,8 +472,8 @@ function buildCard(it) {
   const sub = [
     hostOf(dlUrlOf(it)),
     it.type === "file" ? fmtSize(it.size) : "",
-    est ? `≈ ${fmtSize(est)}` : isStream(it) && !it.live ? "chưa đoán được dung lượng" : "",
-    it._alts ? `${it._alts.length} chất lượng gom thành một video` : "",
+    est ? `≈ ${fmtSize(est)}` : isStream(it) && !it.live ? t("sizeUnknown") : "",
+    it._alts ? t("groupedQualities", [String(it._alts.length)]) : "",
   ].filter(Boolean).join(" · ");
   if (sub) body.append(el("div", "sub", sub));
 
@@ -463,8 +486,8 @@ function buildCard(it) {
     const bar = el("div", "bar"); bar.append(document.createElement("i"));
     const row = el("div", "prow");
     row.append(el("span", "txt"));
-    const c = el("button", "btn", "Huỷ"); c.onclick = () => send({ type: "cancel", id: dl.id });
-    const x = el("button", "btn", "✕"); x.title = "Xoá thẻ này"; x.onclick = () => send({ type: "removeDl", id: dl.id });
+    const c = el("button", "btn", t("btnCancel")); c.onclick = () => send({ type: "cancel", id: dl.id });
+    const x = el("button", "btn", "✕"); x.title = t("btnRemoveCard"); x.onclick = () => send({ type: "removeDl", id: dl.id });
     row.append(c, x);
     wrap.append(bar, row);
     card.dataset.id = dl.id;
@@ -474,8 +497,8 @@ function buildCard(it) {
   }
   if (dl && dl.status === "done") {
     const row = el("div", "prow");
-    row.append(el("span", "ok-txt", "✓ Đã tải xong"));
-    const o = el("button", "btn primary", "Mở thư mục"); o.onclick = () => send({ type: "open", path: dl.filename });
+    row.append(el("span", "ok-txt", t("dlDone")));
+    const o = el("button", "btn primary", t("btnOpenFolder")); o.onclick = () => send({ type: "open", path: dl.filename });
     row.append(o);
     body.append(row);
     if (dl.warning) body.append(el("div", "warn-box", "⚠ " + dl.warning));
@@ -485,7 +508,7 @@ function buildCard(it) {
 
   // hàng thao tác: ✎  [định dạng]  [Tải xuống ⌄]
   const acts = el("div", "acts");
-  const pen = el("button", "sq"); pen.title = "Đổi tên file"; pen.append(ic("pencil"));
+  const pen = el("button", "sq"); pen.title = t("renameTitle"); pen.append(ic("pencil"));
   pen.onclick = () => startRename(it, title);
   acts.append(pen);
 
@@ -497,7 +520,7 @@ function buildCard(it) {
 
   const split = el("div", "split");
   const main = el("button", "main");
-  const label = dl && dl.status === "done" ? "Tải lại" : dl && dl.status === "error" ? "Thử lại" : hostOk() || it.type === "file" ? "Tải xuống" : "Copy lệnh";
+  const label = dl && dl.status === "done" ? t("btnRedownload") : dl && dl.status === "error" ? t("btnRetry") : hostOk() || it.type === "file" ? t("btnDownload") : t("btnCopyCmd");
   main.append(ic("download"), document.createTextNode(label));
   main.onclick = () => doDownload(it);
   const more = el("button", "more");
@@ -507,7 +530,7 @@ function buildCard(it) {
     const entries = [];
     if (it.type === "hls") {
       entries.push({
-        label: "Tải trong trình duyệt (ít RAM, .ts)",
+        label: t("menuBrowserDl"),
         fn: () => {
           const targetUrl = (fmtSel[it.url] || "").startsWith("alt:") && it._alts
             ? (it._alts[+fmtSel[it.url].slice(4)]?.url || it.url)
@@ -519,9 +542,9 @@ function buildCard(it) {
         },
       });
     }
-    if (it.type !== "blob") entries.push({ label: "Sao chép link video", fn: () => copy(it.url) });
-    entries.push({ label: "Sao chép lệnh yt-dlp", fn: () => copy(it.type === "blob" ? `yt-dlp "${pageUrlOf(it)}"` : ytCmd(it.url, it.referer || pageUrlOf(it))) });
-    if (pageUrlOf(it)) entries.push({ label: "Mở trang chứa video", fn: () => chrome.tabs.create({ url: pageUrlOf(it) }) });
+    if (it.type !== "blob") entries.push({ label: t("menuCopyUrl"), fn: () => copy(it.url) });
+    entries.push({ label: t("menuCopyYtdlp"), fn: () => copy(it.type === "blob" ? `yt-dlp "${pageUrlOf(it)}"` : ytCmd(it.url, it.referer || pageUrlOf(it))) });
+    if (pageUrlOf(it)) entries.push({ label: t("menuOpenPage"), fn: () => chrome.tabs.create({ url: pageUrlOf(it) }) });
     openMenu(more, entries);
   };
   split.append(main, more);
@@ -555,10 +578,10 @@ function renderMergeBar() {
   const bar = $("#mergebar");
   bar.hidden = !selected.length || view !== "main";
   if (bar.hidden) { $("#mname").dataset.touched = ""; return; }
-  $("#mcount").textContent = `Đã chọn ${selected.length}`;
+  $("#mcount").textContent = t("mergeSelectedCount", [String(selected.length)]);
   const btn = $("#mbtn");
   btn.disabled = selected.length < 2;
-  btn.textContent = selected.length < 2 ? "Chọn thêm ≥1 video" : `Gộp ${selected.length} phần thành 1 file`;
+  btn.textContent = selected.length < 2 ? t("mergeNeedMore") : t("mergeBtn", [String(selected.length)]);
   const inp = $("#mname");
   if (!inp.dataset.touched) inp.value = titleOf(byUrl.get(selected[0]));
 }
@@ -610,10 +633,10 @@ function renderItems() {
     const list = $("#list");
     list.innerHTML = "";
     if (!all.length) {
-      list.append(el("div", "empty", FULL ? "Chưa phát hiện video nào. Hãy bấm phát video ở một tab khác rồi quay lại đây." : "Chưa phát hiện video nào.\nHãy bấm phát video trên trang rồi mở lại."));
+      list.append(el("div", "empty", FULL ? t("emptyFull") : t("emptyPopup")));
       list.firstChild.style.whiteSpace = "pre-line";
     } else if (!vis.length) {
-      list.append(el("div", "empty", "Không có video nào khớp tìm kiếm."));
+      list.append(el("div", "empty", t("emptySearch")));
     } else {
       vis.forEach((it) => list.append(buildCard(it)));
     }
@@ -657,11 +680,12 @@ async function refreshTabs() {
 }
 
 async function init() {
+  applyI18n();
   const ver = chrome.runtime.getManifest().version;
   const verEl = $("#extver");
   if (verEl) verEl.textContent = "v" + ver;
   if (FULL) {
-    document.title = `Video Detector v${ver} — Trình quản lý`;
+    document.title = t("managerTitle", [ver]);
     $("#bFull").hidden = true;
     $("#bSide").hidden = true;
     $("#addbar").hidden = false;
@@ -723,7 +747,7 @@ $("#bHelp").onclick = () => setView("help");
 $("#bFolder").onclick = () => {
   const d = host() && host().dir;
   if (hostOk() && d) send({ type: "open", path: d });
-  else alert("Cần cài trình hỗ trợ trước (xem hướng dẫn trong README).");
+  else alert(t("hostInstallAlert"));
 };
 $("#bTrash").onclick = () => {
   if (FULL) Object.keys(snap).filter((k) => k.startsWith("tab_")).forEach((k) => send({ type: "clear", tabId: Number(k.slice(4)) }));
@@ -759,9 +783,9 @@ $("#mbtn").onclick = () => {
   const by = new Map(allItems().map((i) => [i.url, i]));
   const parts = selected.map((u) => by.get(u)).filter(Boolean).map(resolveDownload).map((r) => ({ url: r.url, referer: r.referer, quality: r.quality, engine: r.engine }));
   if (parts.length < 2) return;
-  if (!hostOk()) { alert("Cần cài trình hỗ trợ trước (xem dòng thông báo ở đầu trang)."); return; }
-  const name = $("#mname").value.trim().replace(/[\\/:*?"<>|]/g, " ") || "Video gop";
-  send({ type: "merge", parts, title: name, name: `Gộp ${parts.length} phần: ${name}`, cookies: settings.cookies, connections: parseInt(settings.connections, 10) || 4 });
+  if (!hostOk()) { alert(t("hostInstallAlert")); return; }
+  const name = $("#mname").value.trim().replace(/[\\/:*?"<>|]/g, " ") || t("mergeDefaultName");
+  send({ type: "merge", parts, title: name, name: t("mergeJobName", [String(parts.length), name]), cookies: settings.cookies, connections: parseInt(settings.connections, 10) || 4 });
   selected = []; $("#mname").dataset.touched = ""; lastItemsSig = ""; render();
 };
 setInterval(() => { updateDlProgress($("#list")); updateDlProgress($("#strip")); updateDlProgress($("#dls")); }, 5000);
@@ -774,7 +798,7 @@ function addUrl() {
   const u = $("#addurl").value.trim();
   const isMagnet = /^magnet:\?xt=/i.test(u);
   if (!isMagnet && !/^https?:\/\//i.test(u)) { $("#addurl").focus(); return; }
-  if (!hostOk()) { alert("Cần cài trình hỗ trợ trước (xem dòng thông báo ở đầu trang)."); return; }
+  if (!hostOk()) { alert(t("hostInstallAlert")); return; }
   const isTorrent = isMagnet || /\.torrent(\?|#|$)/i.test(u);
   if (isTorrent) {
     startDownload(u, "", magnetName(u) || "", magnetName(u) || nameOf(u), "torrent", "best", "");
@@ -817,7 +841,7 @@ function openDonate(method) {
       panel.textContent = "";
       panel.append(
         el("strong", "", "MoMo: "),
-        document.createTextNode("hãy lưu ảnh QR vào "),
+        document.createTextNode(t("momoHint")),
         el("code", "", "extension/icons/momo-qr.jpg"),
         document.createTextNode(".")
       );
@@ -828,5 +852,10 @@ function openDonate(method) {
 }
 $("#btnPaypal").onclick = () => openDonate("paypal");
 $("#btnMomo").onclick = () => openDonate("momo");
+if (!IS_VI) {
+  $("#btnMomo").hidden = true;
+  const row = document.querySelector(".donate-row");
+  if (row) row.classList.add("single");
+}
 
 init();

@@ -62,18 +62,18 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Tải HLS trong trình duyệt <span class="badge">Ít RAM · .ts</span></h1>
-  <div class="title" id="vtitle">Đang đọc playlist...</div>
+  <h1><span data-i18n="bdlHeading">Tải HLS trong trình duyệt</span> <span class="badge" data-i18n="bdlBadge">Ít RAM · .ts</span></h1>
+  <div class="title" id="vtitle" data-i18n="bdlReading">Đang đọc playlist...</div>
   <div class="sub" id="vurl"></div>
 
   <div class="row" id="qrow" hidden>
-    <label for="qsel">Chất lượng:</label>
+    <label for="qsel" data-i18n="bdlQualityLabel">Chất lượng:</label>
     <select id="qsel"></select>
   </div>
 
   <div class="row">
-    <button class="primary" id="startBtn" disabled>Chọn nơi lưu &amp; Bắt đầu</button>
-    <button id="cancelBtn" hidden>Huỷ</button>
+    <button class="primary" id="startBtn" disabled data-i18n="bdlStartBtn">Chọn nơi lưu &amp; Bắt đầu</button>
+    <button id="cancelBtn" hidden data-i18n="bdlCancelBtn">Huỷ</button>
   </div>
 
   <div id="progBox" hidden>
@@ -81,7 +81,7 @@
     <div class="stats" id="stats"></div>
   </div>
 
-  <div id="msg" class="note">Chế độ này ghi trực tiếp từng mảnh video xuống ổ đĩa theo cửa sổ trượt (giữ tối đa ~6 mảnh trong RAM), phù hợp với video dài 2–3 giờ không mã hoá. File xuất ra định dạng <b>.ts</b> (phát tốt trên VLC/PotPlayer). Đừng đóng tab này cho tới khi hoàn tất.</div>
+  <div id="msg" class="note" data-i18n-html="bdlDefaultNote">Chế độ này ghi trực tiếp từng mảnh video xuống ổ đĩa theo cửa sổ trượt (giữ tối đa ~6 mảnh trong RAM), phù hợp với video dài 2–3 giờ không mã hoá. File xuất ra định dạng <b>.ts</b> (phát tốt trên VLC/PotPlayer). Đừng đóng tab này cho tới khi hoàn tất.</div>
 </div>
 <script src="browser_dl.js"></script>
 </body>

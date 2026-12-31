@@ -1,4 +1,11 @@
 // Service worker: phát hiện video + điều phối trình tải (native host).
+const t = (key, subs) => {
+  try {
+    const msg = chrome.i18n.getMessage(key, subs);
+    if (msg) return msg;
+  } catch {}
+  return key;
+};
 const HOST = "com.videodetector.host";
 let detectQueue = Promise.resolve();
 let stateQueue = Promise.resolve();
@@ -371,13 +378,13 @@ function onHost(msg) {
     case "done":
       running.delete(msg.id);
       patchDl(msg.id, { status: "done", percent: 100, text: "", filename: msg.filename, warning: msg.warning || "" });
-      notify("dl-" + msg.id, "Đã tải xong ✓", baseName(msg.filename) + "\nBấm để mở thư mục chứa file.");
+      notify("dl-" + msg.id, t("bgNotifyDoneTitle"), t("bgNotifyDoneBody", [baseName(msg.filename)]));
       maybeIdle();
       break;
     case "error":
       running.delete(msg.id);
       patchDl(msg.id, { status: "error", error: msg.error || msg.message });
-      notify("err-" + msg.id, "Tải không thành công", "Mở Video Detector để xem chi tiết.");
+      notify("err-" + msg.id, t("bgNotifyErrTitle"), t("bgNotifyErrBody"));
       maybeIdle();
       break;
     case "cancelled":
@@ -387,7 +394,7 @@ function onHost(msg) {
       break;
     case "updated":
       chrome.storage.session.get("host").then(({ host }) =>
-        setHost({ ...(host || { ok: true }), ytdlp: msg.version || host?.ytdlp, updating: false, updateMsg: msg.ok ? "Đã cập nhật yt-dlp" : "Cập nhật lỗi: " + msg.message })
+        setHost({ ...(host || { ok: true }), ytdlp: msg.version || host?.ytdlp, updating: false, updateMsg: msg.ok ? t("bgUpdatedOk") : t("bgUpdatedErr", [msg.message || ""]) })
       );
       maybeIdle();
       break;
@@ -403,7 +410,7 @@ function connect() {
     port = null;
     const missing = /not found|forbidden/i.test(err);
     setHost({ ok: false, missing, error: err });
-    for (const id of running) patchDl(id, { status: "error", error: err || "Mất kết nối với trình tải." });
+    for (const id of running) patchDl(id, { status: "error", error: err || t("bgLostConn") });
     running.clear();
   });
   return port;
@@ -450,7 +457,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       (async () => {
         const id = crypto.randomUUID();
         running.add(id);
-        await patchDl(id, { id, url: msg.url, name: msg.name || "", status: "starting", percent: 0, text: "Đang bắt đầu...", startedAt: Date.now() });
+        await patchDl(id, { id, url: msg.url, name: msg.name || "", status: "starting", percent: 0, text: t("bgStarting"), startedAt: Date.now() });
         const cookieList = msg.cookies ? await collectCookies([msg.url, msg.referer]) : [];
         const ok = post({
           action: "download",
@@ -467,7 +474,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         });
         if (!ok) {
           running.delete(id);
-          patchDl(id, { status: "error", error: "Không kết nối được trình tải." });
+          patchDl(id, { status: "error", error: t("bgNoConn") });
         }
         sendResponse({ id });
       })();
@@ -477,7 +484,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       (async () => {
         const id = crypto.randomUUID();
         running.add(id);
-        await patchDl(id, { id, url: "merge:" + id, name: msg.name || "Gộp video", status: "starting", percent: 0, text: "Đang bắt đầu...", startedAt: Date.now() });
+        await patchDl(id, { id, url: "merge:" + id, name: msg.name || t("bgMergeJobDefault"), status: "starting", percent: 0, text: t("bgStarting"), startedAt: Date.now() });
         const cookieList = msg.cookies ? await collectCookies(msg.parts.flatMap((p) => [p.url, p.referer])) : [];
         const ok = post({
           action: "merge",
@@ -492,7 +499,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         });
         if (!ok) {
           running.delete(id);
-          patchDl(id, { status: "error", error: "Không kết nối được trình tải." });
+          patchDl(id, { status: "error", error: t("bgNoConn") });
         }
         sendResponse({ id });
       })();
@@ -515,7 +522,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       setTimeout(maybeIdle, 3000);
       break;
     case "update":
-      chrome.storage.session.get("host").then(({ host }) => setHost({ ...(host || { ok: true }), updating: true, updateMsg: "Đang cập nhật yt-dlp..." }));
+      chrome.storage.session.get("host").then(({ host }) => setHost({ ...(host || { ok: true }), updating: true, updateMsg: t("bgUpdating") }));
       post({ action: "update" });
       break;
     case "clearDone":
@@ -539,7 +546,7 @@ chrome.storage.session.get("downloads").then(({ downloads = {} }) => {
   for (const d of Object.values(downloads)) {
     if ((d.status === "starting" || d.status === "downloading") && !running.has(d.id)) {
       d.status = "error";
-      d.error = "Tiến trình tải bị ngắt giữa chừng (trình duyệt đã dừng tiến trình nền). Hãy kiểm tra thư mục tải về trước, nếu chưa có file thì tải lại.";
+      d.error = t("bgInterrupted");
       changed = true;
     }
   }
@@ -552,12 +559,12 @@ function setupContextMenus() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: "vd-open-side",
-      title: "Mở Video Detector (Side Panel)",
+      title: t("ctxOpenSide"),
       contexts: ["page", "video", "link"],
     });
     chrome.contextMenus.create({
       id: "vd-download-target",
-      title: "Tải video này bằng Video Detector",
+      title: t("ctxDownloadTarget"),
       contexts: ["video", "link", "page"],
     });
   });
@@ -579,8 +586,8 @@ chrome.contextMenus?.onClicked.addListener(async (info, tab) => {
     const saved = await chrome.storage.local.get(["cookies", "connections"]);
     const id = crypto.randomUUID();
     running.add(id);
-    await patchDl(id, { id, url, name: tab?.title || "", status: "starting", percent: 0, text: "Đang bắt đầu...", startedAt: Date.now() });
-    const cookieList = saved.cookies !== false ? await collectCookies([url, tab?.url]) : [];
+    await patchDl(id, { id, url, name: tab?.title || "", status: "starting", percent: 0, text: t("bgStarting"), startedAt: Date.now() });
+    const cookieList = saved.cookies === true ? await collectCookies([url, tab?.url]) : [];
     const ok = post({
       action: "download",
       id,
@@ -595,7 +602,7 @@ chrome.contextMenus?.onClicked.addListener(async (info, tab) => {
     });
     if (!ok) {
       running.delete(id);
-      patchDl(id, { status: "error", error: "Không kết nối được trình tải." });
+      patchDl(id, { status: "error", error: t("bgNoConn") });
     }
   }
 });

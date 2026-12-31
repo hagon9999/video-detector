@@ -1,5 +1,20 @@
 const $ = (s) => document.querySelector(s);
 
+const t = (key, subs) => {
+  try {
+    const msg = chrome.i18n.getMessage(key, subs);
+    if (msg) return msg;
+  } catch {}
+  return key;
+};
+function applyI18n() {
+  document.documentElement.lang = t("htmlLang") || "en";
+  document.title = t("bdlPageTitle");
+  document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-html]").forEach((n) => { n.innerHTML = t(n.dataset.i18nHtml); });
+}
+applyI18n();
+
 const params = new URLSearchParams(location.search);
 const playlistUrl = params.get("url") || "";
 const rawTitle = params.get("title") || "video";
@@ -21,8 +36,8 @@ function fmtEta(s) {
   if (!isFinite(s) || s < 0) return "";
   s = Math.round(s);
   if (s < 60) return `${s}s`;
-  if (s < 3600) return `${Math.floor(s / 60)}p ${String(s % 60).padStart(2, "0")}s`;
-  return `${Math.floor(s / 3600)}g ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}p`;
+  if (s < 3600) return t("etaMin", [String(Math.floor(s / 60)), String(s % 60).padStart(2, "0")]);
+  return t("etaHour", [String(Math.floor(s / 3600)), String(Math.floor((s % 3600) / 60)).padStart(2, "0")]);
 }
 function setMsg(text, cls) {
   const el = $("#msg");
@@ -33,7 +48,7 @@ function setMsg(text, cls) {
 function parseM3U8(text, baseUrl) {
   const lines = text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   if (!lines[0] || !lines[0].startsWith("#EXTM3U")) {
-    throw new Error("Nội dung không phải playlist HLS (#EXTM3U).");
+    throw new Error(t("bdlNotM3u8"));
   }
   const abs = (u) => {
     try { return new URL(u, baseUrl).href; } catch { return ""; }
@@ -81,24 +96,24 @@ function parseM3U8(text, baseUrl) {
 
 async function fetchText(url, signal) {
   const res = await fetch(url, { credentials: "include", signal });
-  if (!res.ok) throw new Error(`Không đọc được playlist (HTTP ${res.status}).`);
+  if (!res.ok) throw new Error(t("bdlHttpErr", [String(res.status)]));
   return res.text();
 }
 
 async function loadManifest() {
   if (!playlistUrl) {
-    setMsg("Thiếu URL playlist HLS.", "err");
+    setMsg(t("bdlMissingUrl"), "err");
     return;
   }
   if (!window.showSaveFilePicker) {
-    setMsg("Trình duyệt này không hỗ trợ File System Access API (showSaveFilePicker). Hãy dùng Chrome/Edge/Brave bản mới.", "err");
+    setMsg(t("bdlNoFsApi"), "err");
     return;
   }
   try {
     const text = await fetchText(playlistUrl);
     const parsed = parseM3U8(text, playlistUrl);
     if (parsed.master) {
-      if (!parsed.variants.length) throw new Error("Master playlist không có luồng con nào.");
+      if (!parsed.variants.length) throw new Error(t("bdlNoVariants"));
       const byH = new Map();
       for (const v of parsed.variants) {
         const key = v.height || v.bandwidth;
@@ -109,7 +124,7 @@ async function loadManifest() {
         .sort((a, b) => b.height - a.height || b.bandwidth - a.bandwidth)
         .map((v, i) => ({
           url: v.url,
-          label: v.height ? `${v.height}p (${Math.round(v.bandwidth / 1000)} kbps)` : `Luồng ${i + 1}`,
+          label: v.height ? `${v.height}p (${Math.round(v.bandwidth / 1000)} kbps)` : t("streamLabel", [String(i + 1)]),
         }));
       const sel = $("#qsel");
       sel.innerHTML = "";
@@ -121,11 +136,11 @@ async function loadManifest() {
       });
       $("#qrow").hidden = false;
     } else {
-      mediaVariants = [{ url: playlistUrl, label: "Gốc" }];
+      mediaVariants = [{ url: playlistUrl, label: t("bdlOriginal") }];
     }
     $("#startBtn").disabled = false;
   } catch (err) {
-    setMsg("Lỗi đọc playlist: " + (err.message || err), "err");
+    setMsg(t("bdlReadErr", [err.message || err]), "err");
   }
 }
 
@@ -205,7 +220,7 @@ async function downloadHlsToDisk(segmentUrls, suggestedName, opts = {}) {
     await flushInOrder();
     if (signal?.aborted || failed) {
       await writable.abort();
-      throw failed || new DOMException("Đã huỷ", "AbortError");
+      throw failed || new DOMException(t("dlCancelled"), "AbortError");
     }
     await writable.close();
     return { totalBytes, segments: nextWrite };
@@ -224,18 +239,18 @@ $("#startBtn").onclick = async () => {
   controller = new AbortController();
 
   try {
-    setMsg("Đang đọc danh sách các mảnh video...", "");
+    setMsg(t("bdlReadingSegs"), "");
     const text = await fetchText(chosen.url, controller.signal);
     const media = parseM3U8(text, chosen.url);
-    if (media.master) throw new Error("Playlist con không hợp lệ.");
-    if (!media.segments.length) throw new Error("Không tìm thấy mảnh video nào trong playlist.");
+    if (media.master) throw new Error(t("bdlBadSub"));
+    if (!media.segments.length) throw new Error(t("bdlNoSegs"));
     if (media.encrypted) {
-      throw new Error(`Luồng này có mã hoá ${media.encMethod}. Chế độ tải trực tiếp nhẹ này chỉ hỗ trợ HLS VOD không mã hoá.`);
+      throw new Error(t("bdlEncrypted", [media.encMethod]));
     }
     if (media.live) {
-      setMsg("Lưu ý: Playlist chưa có thẻ kết thúc (#EXT-X-ENDLIST), sẽ chỉ tải các mảnh hiện có.", "warn");
+      setMsg(t("bdlLiveWarn"), "warn");
     } else {
-      setMsg(`Bắt đầu tải ${media.segments.length} mảnh video trực tiếp xuống ổ đĩa...`, "");
+      setMsg(t("bdlStarting", [String(media.segments.length)]), "");
     }
 
     const result = await downloadHlsToDisk(media.segments, safeTitle, {
@@ -245,16 +260,16 @@ $("#startBtn").onclick = async () => {
       onProgress: ({ done, total, bytes, speed, eta, buffered }) => {
         const pct = Math.min(100, (done / total) * 100);
         $("#barFill").style.width = pct.toFixed(1) + "%";
-        $("#stats").textContent = `${pct.toFixed(1)}% · ${done}/${total} mảnh · ${fmtBytes(bytes)} · ${fmtBytes(speed)}/s · còn ${fmtEta(eta)} · đệm RAM: ${buffered} mảnh`;
+        $("#stats").textContent = t("bdlStats", [pct.toFixed(1), String(done), String(total), fmtBytes(bytes), fmtBytes(speed), fmtEta(eta), String(buffered)]);
       },
     });
     $("#barFill").style.width = "100%";
-    setMsg(`Hoàn tất! Đã ghi ${result.segments} mảnh (${fmtBytes(result.totalBytes)}) trực tiếp xuống ổ đĩa.`, "ok");
+    setMsg(t("bdlDone", [String(result.segments), fmtBytes(result.totalBytes)]), "ok");
   } catch (err) {
     if (err.name === "AbortError") {
-      setMsg("Đã huỷ tải và xoá file tạm.", "warn");
+      setMsg(t("bdlAborted"), "warn");
     } else {
-      setMsg("Không thể tải: " + (err.message || err), "err");
+      setMsg(t("bdlFailed", [err.message || err]), "err");
     }
   } finally {
     controller = null;

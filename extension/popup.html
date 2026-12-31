@@ -319,6 +319,7 @@
     box-shadow: var(--shadow);
   }
   .donate-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 280px; margin: 0 auto; }
+  .donate-row.single { grid-template-columns: 1fr; max-width: 180px; }
   .donate-btn {
     border: 0; border-radius: 10px; height: 42px; cursor: pointer;
     color: #fff; font-size: 13px; font-weight: 800; letter-spacing: .01em;
@@ -429,17 +430,17 @@
 <div class="view" id="v-main">
   <div id="notice" class="notice" hidden></div>
   <div id="addbar" hidden>
-    <input id="addurl" type="text" placeholder="Dán link video (mp4, m3u8...), magnet:, .torrent hoặc link trang web...">
-    <button class="btn primary" id="addbtn">Tải</button>
+    <input id="addurl" type="text" data-i18n-placeholder="addUrlPlaceholder" placeholder="Dán link video (mp4, m3u8...), magnet:, .torrent hoặc link trang web...">
+    <button class="btn primary" id="addbtn" data-i18n="addUrlBtn">Tải</button>
   </div>
   <div id="strip" class="strip"></div>
   <div class="toolbar" id="toolbar" hidden>
-    <input id="q" type="search" placeholder="Tìm theo tên, trang web, loại..." autocomplete="off">
+    <input id="q" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Tìm theo tên, trang web, loại..." autocomplete="off">
     <div class="chips" id="chips">
-      <button class="chip on" data-k="all">Tất cả</button>
-      <button class="chip" data-k="video">Video</button>
-      <button class="chip" data-k="stream">HLS / DASH</button>
-      <button class="chip" data-k="torrent">Torrent</button>
+      <button class="chip on" data-k="all" data-i18n="chipAll">Tất cả</button>
+      <button class="chip" data-k="video" data-i18n="chipVideo">Video</button>
+      <button class="chip" data-k="stream" data-i18n="chipStream">HLS / DASH</button>
+      <button class="chip" data-k="torrent" data-i18n="chipTorrent">Torrent</button>
     </div>
   </div>
   <div id="list"></div>
@@ -447,60 +448,60 @@
 
 <!-- Lịch sử tải -->
 <div class="view" id="v-history" hidden>
-  <div class="backrow"><button class="link" data-back>← Quay lại</button><span class="grow"></span><button class="link" id="clearHist">Xoá lịch sử</button></div>
+  <div class="backrow"><button class="link" data-back data-i18n="back">← Quay lại</button><span class="grow"></span><button class="link" id="clearHist" data-i18n="clearHistory">Xoá lịch sử</button></div>
   <div id="dls" class="strip"></div>
 </div>
 
 <!-- Cài đặt -->
 <div class="view" id="v-settings" hidden>
-  <div class="backrow"><button class="link" data-back>← Quay lại</button></div>
+  <div class="backrow"><button class="link" data-back data-i18n="back">← Quay lại</button></div>
   <div class="box">
-    <h4>Trình tải</h4>
+    <h4 data-i18n="settingsHostTitle">Trình tải</h4>
     <div id="hostline" class="sub"></div>
   </div>
   <div class="box">
-    <h4>Tuỳ chọn tải</h4>
-    <div class="field"><label for="conns" title="Chia file thành nhiều phần và tải song song như IDM.">Tăng tốc (số kết nối)</label>
-      <select id="conns" class="s"><option value="1">Tắt</option><option value="4">4 kết nối (khuyên dùng)</option><option value="8">8 kết nối</option><option value="16">16 kết nối</option></select></div>
-    <div class="field"><label for="cookies" title="Gửi đăng nhập (cookie) của trình duyệt cho trình tải, cần cho video phải đăng nhập mới xem được.">Dùng đăng nhập trình duyệt</label><input type="checkbox" id="cookies"></div>
+    <h4 data-i18n="settingsOptionsTitle">Tuỳ chọn tải</h4>
+    <div class="field"><label for="conns" data-i18n="settingsConnsLabel" data-i18n-title="settingsConnsTitle" title="Chia file thành nhiều phần và tải song song như IDM.">Tăng tốc (số kết nối)</label>
+      <select id="conns" class="s"><option value="1" data-i18n="connsOff">Tắt</option><option value="4" data-i18n="conns4">4 kết nối (khuyên dùng)</option><option value="8" data-i18n="conns8">8 kết nối</option><option value="16" data-i18n="conns16">16 kết nối</option></select></div>
+    <div class="field"><label for="cookies" data-i18n="settingsCookiesLabel" data-i18n-title="settingsCookiesTitle" title="Gửi đăng nhập (cookie) của trình duyệt cho trình tải, cần cho video phải đăng nhập mới xem được.">Dùng đăng nhập trình duyệt</label><input type="checkbox" id="cookies"></div>
   </div>
 </div>
 
 <!-- Không thấy video -->
 <div class="view" id="v-help" hidden>
-  <div class="backrow"><button class="link" data-back>← Quay lại</button></div>
+  <div class="backrow"><button class="link" data-back data-i18n="back">← Quay lại</button></div>
   <div class="box">
-    <h4>Không thấy video trong danh sách?</h4>
+    <h4 data-i18n="helpTitle">Không thấy video trong danh sách?</h4>
     <ul>
-      <li>Bấm <b>phát</b> video trên trang vài giây rồi mở lại.</li>
-      <li>Nếu video tải về quá nhỏ hoặc không phát được, hãy dùng nút bên dưới để công cụ tự tìm video trong trang.</li>
-      <li>Video có bản quyền DRM (Netflix, Disney+...) không tải được.</li>
+      <li data-i18n-html="helpLi1">Bấm <b>phát</b> video trên trang vài giây rồi mở lại.</li>
+      <li data-i18n="helpLi2">Nếu video tải về quá nhỏ hoặc không phát được, hãy dùng nút bên dưới để công cụ tự tìm video trong trang.</li>
+      <li data-i18n="helpLi3">Video có bản quyền DRM (Netflix, Disney+...) không tải được.</li>
     </ul>
   </div>
   <div class="box">
-    <h4>Tải nhanh theo trang</h4>
-    <div class="field"><label for="pq">Chất lượng</label>
-      <select id="pq" class="s"><option value="best">Tốt nhất</option><option value="h1080">1080p</option><option value="h720">720p</option><option value="h480">480p</option></select></div>
-    <button class="btn primary" id="page" style="width:100%;padding:10px;margin-top:6px;font-size:13px">Tải video của trang này</button>
+    <h4 data-i18n="helpQuickTitle">Tải nhanh theo trang</h4>
+    <div class="field"><label for="pq" data-i18n="helpQuality">Chất lượng</label>
+      <select id="pq" class="s"><option value="best" data-i18n="qualityBest">Tốt nhất</option><option value="h1080">1080p</option><option value="h720">720p</option><option value="h480">480p</option></select></div>
+    <button class="btn primary" id="page" data-i18n="pageDownloadBtn" style="width:100%;padding:10px;margin-top:6px;font-size:13px">Tải video của trang này</button>
   </div>
 </div>
 
 <div class="grow"></div>
 <div id="mergebar" hidden>
   <span id="mcount"></span>
-  <input id="mname" type="text" placeholder="Tên file sau khi gộp" title="Các phần được nối theo thứ tự số trên ảnh xem trước">
+  <input id="mname" type="text" data-i18n-placeholder="mergeNamePlaceholder" data-i18n-title="mergeNameTitle" placeholder="Tên file sau khi gộp" title="Các phần được nối theo thứ tự số trên ảnh xem trước">
   <button class="btn primary" id="mbtn"></button>
-  <button class="btn" id="mclear">Bỏ chọn</button>
+  <button class="btn" id="mclear" data-i18n="mergeClear">Bỏ chọn</button>
 </div>
 <nav>
-  <button class="sq" id="bSettings" title="Cài đặt &amp; Ủng hộ"><svg class="ic"><use href="#i-gear"/></svg></button>
+  <button class="sq" id="bSettings" data-i18n-title="navSettingsTitle" title="Cài đặt"><svg class="ic"><use href="#i-gear"/></svg></button>
   <span class="grow"></span>
-  <button class="pill" id="bHelp">Không thấy video?</button>
-  <button class="sq" id="bHistory" title="Lịch sử tải"><svg class="ic"><use href="#i-clock"/></svg></button>
-  <button class="sq" id="bFolder" title="Mở thư mục tải về"><svg class="ic"><use href="#i-folder"/></svg></button>
-  <button class="sq" id="bTrash" title="Xoá danh sách video"><svg class="ic"><use href="#i-trash"/></svg></button>
-  <button class="sq" id="bSide" title="Mở Side Panel cạnh trang web (Alt+Shift+V)"><svg class="ic"><use href="#i-panel"/></svg></button>
-  <button class="sq" id="bFull" title="Mở trình quản lý toàn màn hình"><svg class="ic"><use href="#i-expand"/></svg></button>
+  <button class="pill" id="bHelp" data-i18n="navHelp">Không thấy video?</button>
+  <button class="sq" id="bHistory" data-i18n-title="navHistoryTitle" title="Lịch sử tải"><svg class="ic"><use href="#i-clock"/></svg></button>
+  <button class="sq" id="bFolder" data-i18n-title="navFolderTitle" title="Mở thư mục tải về"><svg class="ic"><use href="#i-folder"/></svg></button>
+  <button class="sq" id="bTrash" data-i18n-title="navTrashTitle" title="Xoá danh sách video"><svg class="ic"><use href="#i-trash"/></svg></button>
+  <button class="sq" id="bSide" data-i18n-title="navSideTitle" title="Mở Side Panel cạnh trang web (Alt+Shift+V)"><svg class="ic"><use href="#i-panel"/></svg></button>
+  <button class="sq" id="bFull" data-i18n-title="navFullTitle" title="Mở trình quản lý toàn màn hình"><svg class="ic"><use href="#i-expand"/></svg></button>
 </nav>
 <div id="menu" hidden></div>
 <script src="popup.js"></script>
